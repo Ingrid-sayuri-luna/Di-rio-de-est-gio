@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Diário de Estágio — TEEF</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --ink: #1a1a18; --paper: #f9f7f2; --cream: #f2ede3;
+  --yellow: #F5C200; --yellow-pale: #fdf8e1;
+  --green: #2e6b45; --green-pale: #eaf3ed;
+  --red: #b83232; --red-pale: #fdf0f0;
+  --blue: #2c4f7c; --blue-pale: #eef3fa;
+  --purple: #5a3d7a; --purple-pale: #f3eefa;
+  --border: #ddd9ce; --mid: #6b6659;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --serif: Georgia, serif;
+  --tab-h: 56px; --header-h: 48px;
+}
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--serif); background: var(--paper); color: var(--ink); display: flex; flex-direction: column; }
+
+/* ── HEADER ── */
+header {
+  height: var(--header-h); background: var(--ink);
+  display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  flex-shrink: 0; z-index: 50;
+}
+.logo-pill { background: var(--yellow); color: var(--ink); font-family: var(--sans); font-weight: 900; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; }
+header h1 { font-size: 14px; font-weight: normal; color: #ccc; font-family: var(--sans); }
+.header-hrs { margin-left: auto; font-family: var(--sans); font-size: 12px; color: var(--yellow); font-weight: 700; }
+
+/* ── TABS ── */
+.tabs {
+  height: var(--tab-h); background: var(--ink); border-top: 1px solid #333;
+  display: flex; flex-shrink: 0; order: 99; /* bottom */
+}
+.tab-btn {
+  flex: 1; border: none; background: none; color: #666;
+  font-family: var(--sans); font-size: 10px; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  cursor: pointer; transition: color .15s; padding-bottom: 4px;
+}
+.tab-btn .tab-icon { font-size: 20px; line-height: 1; }
+.tab-btn.active { color: var(--yellow); }
+.tab-btn .tab-badge {
+  background: var(--green); color: white; border-radius: 8px;
+  font-size: 9px; padding: 1px 5px; font-weight: 700; margin-top: -2px;
+}
+
+/* ── VIEWS ── */
+.view { display: none; flex: 1; overflow-y: auto; flex-direction: column; }
+.view.active { display: flex; }
+
+/* ── DIARY VIEW ── */
+.diary-sticky {
+  position: sticky; top: 0; z-index: 10; background: var(--paper);
+  border-bottom: 1px solid var(--border); padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.date-label { font-family: var(--sans); font-size: 11px; color: var(--mid); }
+textarea#diary {
+  font-family: var(--serif); font-size: 15px; line-height: 1.75;
+  border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px;
+  width: 100%; min-height: 110px; resize: none; outline: none;
+  background: white; color: var(--ink);
+}
+textarea#diary:focus { border-color: var(--yellow); }
+.dictation-hint {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--cream); border-radius: 6px; padding: 8px 10px;
+}
+.dictation-hint span:first-child { font-size: 18px; flex-shrink: 0; }
+.dictation-hint p { font-family: var(--sans); font-size: 11px; color: var(--mid); line-height: 1.4; }
+.dictation-hint p b { color: var(--ink); }
+.diary-actions { display: flex; gap: 8px; }
+.btn { border: none; border-radius: 6px; cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 700; padding: 11px 16px; transition: all .15s; }
+.btn-yellow { background: var(--yellow); color: var(--ink); flex: 1; }
+.btn-yellow:hover { background: #e0b000; }
+.btn-yellow:disabled { opacity: .5; cursor: not-allowed; }
+.btn-ghost { background: white; color: var(--mid); border: 1px solid var(--border); }
+
+/* entries */
+.entries-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.entry-card { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.entry-meta { font-family: var(--sans); font-size: 10px; color: var(--mid); margin-bottom: 7px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.entry-original { font-family: var(--sans); font-size: 10px; color: #bbb; margin-bottom: 6px; font-style: italic; }
+.entry-text { font-size: 14px; line-height: 1.7; color: var(--ink); }
+.entry-breakdown { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.entry-breakdown-sec { display: flex; flex-direction: column; gap: 3px; }
+.entry-breakdown-text { font-family: var(--sans); font-size: 11px; color: var(--mid); line-height: 1.5; padding-left: 8px; border-left: 2px solid var(--border); }
+.tag-pill { display: inline-flex; align-items: center; border-radius: 20px; font-size: 10px; font-family: var(--sans); font-weight: 600; padding: 2px 8px; white-space: nowrap; }
+.tag-caracterizacao { background: var(--blue-pale); color: var(--blue); }
+.tag-planos { background: var(--green-pale); color: var(--green); }
+.tag-metodologia { background: var(--yellow-pale); color: #7a5a00; }
+.tag-sugestoes { background: var(--red-pale); color: var(--red); }
+.tag-conclusao { background: var(--purple-pale); color: var(--purple); }
+.tag-tom { background: #f0f0f0; color: #666; font-style: italic; }
+.tag-apresentacao { background: var(--cream); color: var(--ink); }
+.dot-anim span { display: inline-block; animation: dotb .9s infinite; }
+.dot-anim span:nth-child(2){animation-delay:.2s}.dot-anim span:nth-child(3){animation-delay:.4s}
+@keyframes dotb{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* ── RELATÓRIO VIEW ── */
+.report-view-inner { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.report-sec {
+  background: white; border-radius: 8px; border: 1px solid var(--border);
+  border-left: 4px solid var(--yellow); padding: 12px 14px;
+}
+.report-sec-head {
+  font-family: var(--sans); font-size: 11px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--mid);
+  margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+.report-sec-text { font-size: 14px; line-height: 1.8; color: var(--ink); }
+.report-empty { font-family: var(--sans); font-size: 13px; color: #bbb; text-align: center; padding: 40px 20px; line-height: 1.6; }
+.gen-btn {
+  background: var(--ink); color: var(--yellow); border: none; border-radius: 8px;
+  font-family: var(--sans); font-size: 14px; font-weight: 700; padding: 14px;
+  cursor: pointer; text-transform: uppercase; letter-spacing: .06em; width: 100%;
+}
+.gen-btn:disabled { opacity: .5; cursor: not-allowed; }
+.copy-btn {
+  background: var(--green-pale); color: var(--green); border: 1px solid #b8deca;
+  border-radius: 8px; font-family: var(--sans); font-size: 13px; font-weight: 700;
+  padding: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: .05em; width: 100%; display: none;
+}
+
+/* ── COBERTURA VIEW ── */
+.coverage-inner { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sec-card { background: white; border-radius: 8px; border: 1px solid var(--border); padding: 12px 14px; }
+.sec-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.sec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); flex-shrink: 0; transition: background .3s; }
+.sec-dot.partial { background: var(--yellow); }
+.sec-dot.done { background: var(--green); }
+.sec-title { font-family: var(--sans); font-size: 13px; font-weight: 600; flex: 1; }
+.sec-weight { font-family: var(--sans); font-size: 10px; font-weight: 700; color: var(--yellow); background: var(--ink); padding: 2px 6px; border-radius: 3px; }
+.sec-desc { font-family: var(--sans); font-size: 11px; color: var(--mid); line-height: 1.4; }
+.sec-count { font-family: var(--sans); font-size: 11px; color: var(--green); margin-top: 4px; font-weight: 600; }
+.tom-card { background: #f8f6f0; border: 1px dashed var(--border); border-radius: 8px; padding: 12px 14px; }
+.tom-head { font-family: var(--sans); font-size: 11px; font-weight: 700; color: var(--mid); margin-bottom: 8px; letter-spacing: .05em; }
+.tom-fragment { font-size: 13px; line-height: 1.6; color: #777; font-style: italic; border-bottom: 1px solid var(--border); padding: 5px 0; }
+.tom-fragment:last-child { border-bottom: none; }
+
+/* ── HORAS VIEW ── */
+.hours-inner { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.hours-card { background: var(--ink); color: white; border-radius: 10px; padding: 18px; }
+.hours-card-title { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #666; margin-bottom: 14px; }
+.hours-ring-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.hours-big { font-family: var(--sans); font-size: 36px; font-weight: 900; color: var(--yellow); line-height: 1; }
+.hours-big span { font-size: 14px; font-weight: 400; color: #666; }
+.hours-sublabel { font-family: var(--sans); font-size: 12px; color: #aaa; margin-top: 4px; }
+.hours-sublabel b { color: white; }
+.bar-wrap { background: #2d2d2b; border-radius: 20px; height: 6px; overflow: hidden; margin-bottom: 12px; }
+.bar-fill { height: 100%; border-radius: 20px; background: var(--yellow); transition: width .5s ease; }
+.months-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+.month-chip { font-family: var(--sans); font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+.add-form { display: flex; gap: 6px; }
+.h-input {
+  flex: 1; background: #252523; border: 1px solid #3a3a38; border-radius: 6px;
+  color: white; font-family: var(--sans); font-size: 13px; padding: 10px 10px; outline: none; min-width: 0;
+}
+.h-input:focus { border-color: var(--yellow); }
+.h-input::placeholder { color: #555; }
+.add-btn {
+  background: var(--yellow); color: var(--ink); border: none; border-radius: 6px;
+  font-family: var(--sans); font-size: 12px; font-weight: 700; padding: 10px 14px; cursor: pointer; white-space: nowrap;
+}
+.edit-row { display: none; align-items: center; gap: 6px; background: #252523; border-radius: 6px; padding: 8px 10px; margin-top: 6px; }
+.edit-row.open { display: flex; }
+.save-btn { background: var(--yellow); color: var(--ink); border: none; border-radius: 4px; font-family: var(--sans); font-size: 11px; font-weight: 700; padding: 6px 10px; cursor: pointer; }
+.cancel-btn { background: none; color: #666; border: 1px solid #444; border-radius: 4px; font-family: var(--sans); font-size: 11px; padding: 6px 8px; cursor: pointer; }
+.hours-log { display: flex; flex-direction: column; gap: 2px; background: white; border-radius: 8px; overflow: hidden; }
+.log-section-head { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 8px 12px 4px; color: var(--mid); }
+.log-item { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.log-item:last-child { border-bottom: none; }
+.log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.log-date { font-family: var(--sans); font-size: 12px; color: var(--mid); flex: 1; }
+.log-val { font-family: var(--sans); font-size: 13px; font-weight: 700; }
+.log-edit, .log-del { background: none; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; }
+.log-edit { color: #bbb; }
+.log-edit:hover, .log-edit:active { color: var(--yellow); }
+.log-del { color: #ddd; }
+.log-del:hover, .log-del:active { color: var(--red); }
+.done-banner { background: var(--green); color: white; border-radius: 8px; padding: 12px; text-align: center; font-family: var(--sans); font-size: 14px; font-weight: 700; display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-pill">TEEF</div>
+  <h1>Diário de Estágio</h1>
+  <div class="header-hrs" id="headerHrs">0 / 400h</div>
+</header>
+
+<!-- VIEW: DIÁRIO -->
+<div class="view active" id="view-diary">
+  <div class="diary-sticky">
+    <div class="date-label" id="dateLine"></div>
+    <textarea id="diary" placeholder="Conta como foi o teu dia de estágio — o que fizeste, o que sentiste, o que correu bem ou mal…"></textarea>
+    <div class="dictation-hint">
+      <span>🎤</span>
+      <p>Usa a <b>ditação do teclado</b> — toca no campo de texto, depois no 🎤 do teclado iOS</p>
+    </div>
+    <div class="diary-actions">
+      <button class="btn btn-ghost" id="clearBtn">Limpar</button>
+      <button class="btn btn-yellow" id="submitBtn">→ Registar</button>
+    </div>
+  </div>
+  <div class="entries-list" id="entriesList">
+    <div style="font-family:var(--sans);font-size:12px;color:#ccc;text-align:center;padding:20px">As tuas entradas aparecem aqui depois de registares.</div>
+  </div>
+</div>
+
+<!-- VIEW: RELATÓRIO -->
+<div class="view" id="view-report">
+  <div class="report-view-inner" id="reportInner">
+    <div class="report-empty">Regista algumas entradas no Diário e depois gera o relatório aqui.</div>
+    <button class="gen-btn" id="genBtn" style="display:none">✨ Gerar Relatório Final</button>
+    <button class="copy-btn" id="copyBtn">📋 Copiar Relatório</button>
+  </div>
+</div>
+
+<!-- VIEW: COBERTURA -->
+<div class="view" id="view-coverage">
+  <div class="coverage-inner" id="coverageInner">
+    <div class="tom-card">
+      <div class="tom-head">✨ MEMÓRIA DE TOM</div>
+      <div id="tomFragments"><span style="font-family:var(--sans);font-size:12px;color:#bbb;font-style:italic">Os momentos emocionais do teu estágio ficam guardados aqui…</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW: HORAS -->
+<div class="view" id="view-hours">
+  <div class="hours-inner">
+    <div class="hours-card">
+      <div class="hours-card-title">⏱ Horas de Estágio</div>
+      <div class="hours-ring-row">
+        <svg width="70" height="70" viewBox="0 0 70 70" style="flex-shrink:0">
+          <circle cx="35" cy="35" r="28" fill="none" stroke="#2d2d2b" stroke-width="8"/>
+          <circle id="ringCircle" cx="35" cy="35" r="28" fill="none"
+            stroke="#F5C200" stroke-width="8" stroke-linecap="round"
+            stroke-dasharray="175.9" stroke-dashoffset="175.9"
+            transform="rotate(-90 35 35)" style="transition:stroke-dashoffset .6s,stroke .3s"/>
+        </svg>
+        <div>
+          <div class="hours-big" id="hoursDone">0 <span>h feitas</span></div>
+          <div class="hours-sublabel">Faltam <b id="hoursLeft">400h</b></div>
+        </div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="hoursBar" style="width:0%"></div></div>
+      <div class="months-row" id="hoursMonths"></div>
+      <div class="add-form">
+        <input class="h-input" id="hoursInput" type="number" min="0.5" max="8" step="0.5" placeholder="horas (ex: 4)">
+        <input class="h-input" id="hoursDate" type="date" style="max-width:130px">
+        <button class="add-btn" id="btnAdd">+</button>
+      </div>
+      <div class="edit-row" id="editRow">
+        <input class="h-input" id="editH" type="number" min="0.5" max="8" step="0.5" style="max-width:70px">
+        <input class="h-input" id="editD" type="date">
+        <button class="save-btn" id="editSave">Guardar</button>
+        <button class="cancel-btn" id="editCancel">✕</button>
+      </div>
+    </div>
+    <div class="done-banner" id="doneBanner">🎉 400 horas concluídas!</div>
+    <div class="hours-log" id="hoursLog"></div>
+  </div>
+</div>
+
+<!-- BOTTOM TABS -->
+<div class="tabs">
+  <button class="tab-btn active" data-view="diary">
+    <span class="tab-icon">📓</span>Diário
+  </button>
+  <button class="tab-btn" data-view="report">
+    <span class="tab-icon">📄</span>Relatório
+  </button>
+  <button class="tab-btn" data-view="coverage">
+    <span class="tab-icon">📋</span>Secções
+  </button>
+  <button class="tab-btn" data-view="hours">
+    <span class="tab-icon">⏱</span>Horas
+  </button>
+</div>
+
+<script>
+// ── SUPABASE ───────────────────────────────────────────────────────────────
+const SB_URL = 'https://prtrjfhwymrtpruivozm.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBydHJqZmh3eW1ydHBydWl2b3ptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1ODU1MzIsImV4cCI6MjA5NzE2MTUzMn0.F2USJMCyJOQspCMxRVTJ1P5IQnh-EN_5PczXZqj1QGY';
+
+const sb = {
+  async get(table, order='created_at') {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}?order=${order}.asc`, {
+      headers: {'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`}
+    });
+    return r.ok ? r.json() : [];
+  },
+  async insert(table, data) {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}`, {
+      method: 'POST',
+      headers: {'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`,
+                'Content-Type': 'application/json', 'Prefer': 'return=representation'},
+      body: JSON.stringify(data)
+    });
+    return r.ok ? r.json() : null;
+  },
+  async update(table, id, data) {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: {'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`,
+                'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    return r.ok;
+  },
+  async upsert(table, data, onConflict) {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}?on_conflict=${onConflict}`, {
+      method: 'POST',
+      headers: {'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`,
+                'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=representation'},
+      body: JSON.stringify(data)
+    });
+    return r.ok ? r.json() : null;
+  },
+  async delete(table, id) {
+    const r = await fetch(`${SB_URL}/rest/v1/${table}?id=eq.${id}`, {
+      method: 'DELETE',
+      headers: {'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`}
+    });
+    return r.ok;
+  }
+};
+
+async function loadFromSupabase() {
+  try {
+    // load diary entries
+    const dbEntries = await sb.get('diary_entries', 'created_at');
+    if (dbEntries?.length) {
+      entries = dbEntries.map(e => ({
+        id: e.id,
+        dbId: e.id,
+        text: e.text_original || '',
+        corrected: e.text_corrected || '',
+        timestamp: new Date(e.created_at),
+        classified: Array.isArray(e.classified) ? e.classified : [],
+        loading: false
+      }));
+      // rebuild sectionData and tomFragments from loaded entries
+      entries.forEach(e => {
+        e.classified.forEach(c => {
+          if (c.secId === 'tom') { tomFragments.push(c.excerpt); }
+          else { if (!sectionData[c.secId]) sectionData[c.secId]=[]; sectionData[c.secId].push(c.excerpt); }
+        });
+      });
+      entries.reverse(); // newest first for display
+      renderEntries();
+      renderCoverage();
+      updateGenBtn();
+    }
+
+    // load hours
+    const dbHours = await sb.get('hours_log', 'entry_date');
+    if (dbHours?.length) {
+      hoursLog = dbHours.map(h => ({id: h.id, dbId: h.id, date: h.entry_date, hours: h.hours}));
+      hoursLog.sort((a,b) => b.date.localeCompare(a.date));
+      renderHours();
+    }
+
+    // load report sections
+    const dbReport = await sb.get('report_sections', 'section_id');
+    if (dbReport?.length) {
+      dbReport.forEach(r => { reportGenerated[r.section_id] = r.content; });
+      if (Object.keys(reportGenerated).length) renderReportView();
+    }
+
+    showToast('✓ Dados carregados');
+  } catch(e) {
+    console.error('Load error:', e);
+    showToast('Offline — dados apenas locais');
+  }
+}
+
+function showToast(msg, duration=2500) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#1a1a18;color:white;font-family:var(--sans);font-size:12px;padding:8px 16px;border-radius:20px;z-index:999;transition:opacity .3s;pointer-events:none';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.opacity = '0', duration);
+}
+// ── MONTH COLOURS ──────────────────────────────────────────────────────────
+const MC = [
+  {bg:'#1e3a5f',fg:'#7ec8e3'},{bg:'#3b1f4e',fg:'#c9a0f5'},
+  {bg:'#1e4d2b',fg:'#7fd9a0'},{bg:'#4d3000',fg:'#f5c200'},
+  {bg:'#4a1a1a',fg:'#f08080'},{bg:'#1a3a4a',fg:'#80d4f0'},
+  {bg:'#2a4020',fg:'#a0d060'},{bg:'#4a2a00',fg:'#f0a840'},
+  {bg:'#2a1a3a',fg:'#d090f0'},{bg:'#1a3020',fg:'#60c080'},
+  {bg:'#3a2a10',fg:'#d0a060'},{bg:'#1a2a4a',fg:'#8090f8'},
+];
+const mc = d => MC[new Date(d+'T12:00:00').getMonth()];
+const mkey = d => { const x=new Date(d+'T12:00:00'); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`; };
+
+// ── DATA ───────────────────────────────────────────────────────────────────
+const SECTIONS = [
+  {id:'apresentacao', label:'Apresentação',         weight:'7,5%', desc:'Índice e estrutura do documento'},
+  {id:'caracterizacao',label:'Caracterização',       weight:'7,5%', desc:'Recursos humanos, materiais, instalações'},
+  {id:'planos',       label:'Planos de Treino',      weight:'20%',  desc:'Mín. 2 planos com objectivos e periodização'},
+  {id:'metodologia',  label:'Metodologia',           weight:'35%',  desc:'Como trabalhaste, dificuldades, estratégias'},
+  {id:'sugestoes',    label:'Sugestões de Melhoria', weight:'15%',  desc:'Melhorias para a entidade'},
+  {id:'conclusao',    label:'Conclusão',             weight:'15%',  desc:'Autoavaliação e evolução pessoal'},
+  {id:'tom',          label:'Memória de Tom',        weight:'—',    desc:'Emoções e vivências'},
+];
+const GOAL = 400;
+let entries=[], tomFragments=[], sectionData={}, reportGenerated={};
+let hoursLog=[], editingId=null;
+
+// ── TABS ───────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const v = btn.dataset.view;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+v).classList.add('active');
+  });
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+function init() {
+  document.getElementById('dateLine').textContent =
+    new Date().toLocaleDateString('pt-PT',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('hoursDate').value = new Date().toISOString().split('T')[0];
+
+  document.getElementById('submitBtn').addEventListener('click', submitEntry);
+  document.getElementById('clearBtn').addEventListener('click', () => document.getElementById('diary').value='');
+  document.getElementById('btnAdd').addEventListener('click', addHours);
+  document.getElementById('editSave').addEventListener('click', saveEdit);
+  document.getElementById('editCancel').addEventListener('click', cancelEdit);
+  document.getElementById('genBtn').addEventListener('click', generateReport);
+  document.getElementById('copyBtn').addEventListener('click', copyAll);
+  document.getElementById('hoursLog').addEventListener('click', e => {
+    const del = e.target.closest('.log-del');
+    const edit = e.target.closest('.log-edit');
+    if (del) deleteHour(Number(del.dataset.id));
+    if (edit) startEdit(Number(edit.dataset.id));
+  });
+
+  renderCoverage();
+  renderHours();
+  loadFromSupabase();
+}
+
+// ── SUBMIT ────────────────────────────────────────────────────────────────
+async function submitEntry() {
+  const text = document.getElementById('diary').value.trim();
+  if (!text) return;
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = '…';
+
+  // Save entry immediately — text is never lost
+  const entry = {id:Date.now(), text, timestamp:new Date(), classified:[], corrected:'', loading:true};
+  entries.unshift(entry);
+  renderEntries();
+  document.getElementById('diary').value='';
+
+  try {
+    const result = await classifyEntry(text);
+    entry.classified = result.classified || [];
+    entry.corrected = result.corrected || text;
+    entry.loading = false;
+    entry.classified.forEach(c => {
+      if (c.secId==='tom') { tomFragments.push(c.excerpt); }
+      else { if(!sectionData[c.secId]) sectionData[c.secId]=[]; sectionData[c.secId].push(c.excerpt); }
+    });
+  } catch(err) {
+    console.error('Classify error:', err);
+    // Save as tom so nothing is lost
+    entry.loading = false;
+    entry.corrected = text;
+    entry.classified = [{secId:'tom', excerpt:text, relevance:'low'}];
+    tomFragments.push(text);
+    entry.error = true;
+  }
+
+  renderEntries();
+  renderCoverage();
+  updateGenBtn();
+
+  // Save to Supabase
+  try {
+    const saved = await sb.insert('diary_entries', {
+      entry_date: new Date().toISOString().split('T')[0],
+      text_original: entry.text,
+      text_corrected: entry.corrected,
+      classified: entry.classified,
+      tom_fragments: tomFragments.slice(-20)
+    });
+    if (saved?.[0]) entry.dbId = saved[0].id;
+    showToast('✓ Entrada guardada na nuvem');
+  } catch(e) { console.error('Save error:', e); showToast('⚠️ Guardado localmente apenas'); }
+
+  btn.disabled=false;
+  btn.textContent='→ Registar';
+}
+
+// ── CLASSIFY ─────────────────────────────────────────────────────────────
+async function classifyEntry(text) {
+  let res, data;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 2000,
+        system: `És um assistente que processa entradas de diário de estágio em português.
+
+Faz duas coisas:
+1. CORRIGE o texto para português europeu norma culta (substitui: "pra"→"para", "né"→"não é", "tá"→"está", "cara"→"pessoa", "legal"→"óptimo", "a gente"→"nós", remove repetições)
+2. CLASSIFICA em secções do relatório CET TEEF:
+   - caracterizacao: instalações, equipamentos, recursos humanos, serviços
+   - planos: exercícios, treinos, prescrição, periodização  
+   - metodologia: como trabalhou, dificuldades, estratégias (a mais importante — 35%)
+   - sugestoes: melhorias para a entidade
+   - conclusao: reflexão pessoal, evolução, aprendizagens
+   - tom: emoções, sentimentos, vivências pessoais
+
+Responde APENAS com JSON, exactamente neste formato, sem mais nada:
+{"corrected":"texto em PT europeu","classified":[{"secId":"metodologia","excerpt":"excerto corrigido","relevance":"high"}]}`,
+        messages: [{role: "user", content: text}]
+      })
+    });
+  } catch(networkErr) {
+    throw new Error('Sem ligação à internet');
+  }
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`API error ${res.status}: ${errText.substring(0,100)}`);
+  }
+
+  data = await res.json();
+
+  if (data.error) {
+    throw new Error(`Claude error: ${data.error.message}`);
+  }
+
+  const raw = (data.content?.[0]?.text || '').trim();
+  if (!raw) throw new Error('Resposta vazia da API');
+
+  // Try multiple parse strategies
+  let parsed = null;
+  const attempts = [
+    () => JSON.parse(raw),
+    () => JSON.parse(raw.replace(/```json\s*/g,'').replace(/```\s*/g,'').trim()),
+    () => { const m = raw.match(/\{[\s\S]*\}/); if(m) return JSON.parse(m[0]); throw new Error('no match'); }
+  ];
+
+  for (const attempt of attempts) {
+    try { parsed = attempt(); break; } catch(e) { continue; }
+  }
+
+  if (!parsed) {
+    // Last resort: return text as-is with tom classification
+    console.warn('Could not parse JSON, raw response:', raw.substring(0,200));
+    return { corrected: text, classified: [{secId:'tom', excerpt:text, relevance:'low'}] };
+  }
+
+  return {
+    corrected: typeof parsed.corrected === 'string' ? parsed.corrected : text,
+    classified: Array.isArray(parsed.classified) ? parsed.classified : []
+  };
+}
+
+// ── GENERATE REPORT ───────────────────────────────────────────────────────
+async function generateReport() {
+  const btn = document.getElementById('genBtn');
+  btn.disabled=true; btn.textContent='⏳ A escrever…';
+
+  // switch to report tab
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelector('[data-view="report"]').classList.add('active');
+  document.getElementById('view-report').classList.add('active');
+
+  const tomCtx = tomFragments.join('\n');
+  for (const sec of SECTIONS) {
+    if (sec.id==='tom'||!sectionData[sec.id]?.length) continue;
+    const excerpts = sectionData[sec.id].join('\n\n');
+    const system = `És um assistente especializado em redigir relatórios de estágio profissionais para o CET TEEF da Fitness Academy Portugal.
+REGRAS ABSOLUTAS: Escreves SEMPRE em português europeu norma culta. Nunca uses vocabulário ou grafias brasileiras. Usa 1.ª pessoa do singular. Não inventas informação. O tom emocional serve para dar profundidade, não para ser citado directamente.`;
+    const user = `Secção: "${sec.label}" (peso: ${sec.weight})\n\nCONTEÚDO:\n${excerpts}\n\nTOM (usa subtilmente):\n${tomCtx||'Nenhum.'}\n\nProsa formal, máx. 3 parágrafos, sem títulos.`;
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,system,messages:[{role:"user",content:user}]})
+      });
+      const data = await res.json();
+      reportGenerated[sec.id] = data.content?.[0]?.text||'';
+      renderReportView();
+      // save to Supabase
+      try {
+        await sb.upsert('report_sections', {section_id: sec.id, content: reportGenerated[sec.id], updated_at: new Date().toISOString()}, 'section_id');
+      } catch(e) { console.error(e); }
+    } catch(e){console.error(e);}
+  }
+
+  btn.disabled=false; btn.textContent='✨ Regenerar';
+  document.getElementById('copyBtn').style.display='block';
+}
+
+// ── RENDERS ──────────────────────────────────────────────────────────────
+function renderEntries() {
+  const list = document.getElementById('entriesList');
+  if (!entries.length) return;
+  list.innerHTML = entries.map(e => {
+    const time = e.timestamp.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+    if (e.loading) return `<div class="entry-card">
+      <div class="entry-meta"><span>${time}</span><span style="font-family:var(--sans);font-size:11px;font-style:italic;color:var(--mid)"><span class="dot-anim"><span>·</span><span>·</span><span>·</span></span> A classificar e corrigir…</span></div>
+      <div class="entry-text" style="color:#bbb">${e.text.replace(/\n/g,'<br>')}</div>
+    </div>`;
+
+    if (e.error) return `<div class="entry-card" style="border-left:3px solid #ddd">
+      <div class="entry-meta"><span>${time}</span><span class="tag-pill tag-tom">Memória de Tom</span><span style="font-family:var(--sans);font-size:10px;color:#bbb">guardado sem classificação</span></div>
+      <div class="entry-text">${e.text.replace(/\n/g,'<br>')}</div>
+    </div>`;
+
+    const tags = e.classified.map(c=>{const s=SECTIONS.find(x=>x.id===c.secId);return s?`<span class="tag-pill tag-${c.secId}">${s.label}</span>`:''}).join('');
+    const bySec={};
+    e.classified.forEach(c=>{if(!bySec[c.secId])bySec[c.secId]=[];bySec[c.secId].push(c.excerpt);});
+    const breakdown = Object.entries(bySec).map(([id,exs])=>{
+      const s=SECTIONS.find(x=>x.id===id); if(!s)return'';
+      return `<div class="entry-breakdown-sec"><span class="tag-pill tag-${id}" style="font-size:9px;margin-bottom:3px">${s.label}</span><div class="entry-breakdown-text">${exs.join(' / ')}</div></div>`;
+    }).join('');
+    const hasCorrected = e.corrected && e.corrected!==e.text;
+    const origLine = hasCorrected?`<div class="entry-original">Ditado: ${e.text.substring(0,100)}${e.text.length>100?'…':''}</div>`:'';
+
+    return `<div class="entry-card">
+      <div class="entry-meta"><span>${time}</span>${tags}</div>
+      ${origLine}
+      <div class="entry-text">${(e.corrected||e.text).replace(/\n/g,'<br>')}</div>
+      ${breakdown?`<div class="entry-breakdown">${breakdown}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderReportView() {
+  const inner = document.getElementById('reportInner');
+  const keys = Object.keys(reportGenerated);
+  if (!keys.length) return;
+
+  const secHtml = SECTIONS.filter(s=>reportGenerated[s.id]).map(s=>`
+    <div class="report-sec">
+      <div class="report-sec-head"><span class="tag-pill tag-${s.id}" style="font-size:9px">${s.weight}</span>${s.label}</div>
+      <div class="report-sec-text">${reportGenerated[s.id].replace(/\n/g,'<br>')}</div>
+    </div>`).join('');
+
+  inner.innerHTML = secHtml +
+    `<button class="gen-btn" id="genBtn">✨ Regenerar</button>
+     <button class="copy-btn" id="copyBtn" style="display:block">📋 Copiar Relatório</button>`;
+
+  document.getElementById('genBtn').addEventListener('click', generateReport);
+  document.getElementById('copyBtn').addEventListener('click', copyAll);
+}
+
+function renderCoverage() {
+  const inner = document.getElementById('coverageInner');
+  // keep tom card, rebuild sec cards
+  inner.querySelectorAll('.sec-card').forEach(el=>el.remove());
+  SECTIONS.filter(s=>s.id!=='tom').forEach(s=>{
+    const count = sectionData[s.id]?.length||0;
+    const dot = count===0?'':count<2?'partial':'done';
+    const div=document.createElement('div'); div.className='sec-card';
+    div.innerHTML=`<div class="sec-card-head"><div class="sec-dot ${dot}"></div><div class="sec-title">${s.label}</div><div class="sec-weight">${s.weight}</div></div><div class="sec-desc">${s.desc}</div>${count?`<div class="sec-count">✓ ${count} excerto${count>1?'s':''} recolhido${count>1?'s':''}</div>`:''}`;
+    inner.appendChild(div);
+  });
+
+  // tom fragments
+  const tomEl = document.getElementById('tomFragments');
+  if (tomFragments.length) {
+    tomEl.innerHTML = tomFragments.slice(-5).map(f=>`<div class="tom-fragment">"${f}"</div>`).join('');
+  }
+
+  // update tab badge
+  const done = SECTIONS.filter(s=>s.id!=='tom'&&(sectionData[s.id]?.length||0)>0).length;
+  const coverTab = document.querySelector('[data-view="coverage"]');
+  const existing = coverTab.querySelector('.tab-badge');
+  if (existing) existing.remove();
+  if (done>0) {
+    const badge = document.createElement('div');
+    badge.className='tab-badge'; badge.textContent=`${done}/6`;
+    coverTab.appendChild(badge);
+  }
+}
+
+function updateGenBtn() {
+  const has = Object.keys(sectionData).some(k=>sectionData[k]?.length>0);
+  const btn = document.getElementById('genBtn');
+  if (btn) btn.style.display = has?'block':'none';
+}
+
+function copyAll() {
+  const text = SECTIONS.filter(s=>reportGenerated[s.id])
+    .map(s=>`${s.label.toUpperCase()}\n\n${reportGenerated[s.id]}`)
+    .join('\n\n────────────────────────\n\n');
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.getElementById('copyBtn');
+    if(btn){btn.textContent='✓ Copiado!';setTimeout(()=>btn.textContent='📋 Copiar Relatório',2000);}
+  });
+}
+
+// ── HOURS ─────────────────────────────────────────────────────────────────
+async function addHours() {
+  const h=parseFloat(document.getElementById('hoursInput').value);
+  const d=document.getElementById('hoursDate').value;
+  if(!h||h<=0||!d){alert('Preenche as horas e a data.');return;}
+  const item = {id:Date.now(), date:d, hours:h};
+  hoursLog.push(item);
+  hoursLog.sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('hoursInput').value='';
+  renderHours();
+  // save to Supabase
+  try {
+    const saved = await sb.insert('hours_log', {entry_date: d, hours: h});
+    if (saved?.[0]) item.dbId = saved[0].id;
+    showToast('✓ Horas guardadas');
+  } catch(e) { console.error(e); }
+}
+
+async function deleteHour(id) {
+  const item = hoursLog.find(e=>e.id===id);
+  hoursLog=hoursLog.filter(e=>e.id!==id);
+  if(editingId===id) cancelEdit();
+  renderHours();
+  if (item?.dbId) {
+    try { await sb.delete('hours_log', item.dbId); } catch(e) { console.error(e); }
+  }
+}
+function startEdit(id){
+  editingId=id;const item=hoursLog.find(e=>e.id===id);if(!item)return;
+  document.getElementById('editH').value=item.hours;
+  document.getElementById('editD').value=item.date;
+  document.getElementById('editRow').classList.add('open');
+}
+function saveEdit(){
+  const h=parseFloat(document.getElementById('editH').value);
+  const d=document.getElementById('editD').value;
+  if(!h||!d)return;
+  const item=hoursLog.find(e=>e.id===editingId);
+  if(item){item.hours=h;item.date=d;}
+  hoursLog.sort((a,b)=>b.date.localeCompare(a.date));
+  cancelEdit();renderHours();
+}
+function cancelEdit(){editingId=null;document.getElementById('editRow').classList.remove('open');}
+
+function renderHours(){
+  const total=hoursLog.reduce((s,e)=>s+e.hours,0);
+  const left=Math.max(0,GOAL-total);
+  const pct=Math.min(100,(total/GOAL)*100);
+  const circ=175.9;
+  document.getElementById('hoursDone').innerHTML=`${total} <span>h feitas</span>`;
+  document.getElementById('hoursLeft').textContent=left>0?`${left}h`:'0h — concluído! 🎉';
+  document.getElementById('hoursBar').style.width=pct+'%';
+  document.getElementById('headerHrs').textContent=`${total}/400h`;
+  const ring=document.getElementById('ringCircle');
+  ring.setAttribute('stroke-dashoffset',circ-(pct/100)*circ);
+  ring.setAttribute('stroke',total>=GOAL?'#2e6b45':'#F5C200');
+  document.getElementById('doneBanner').style.display=total>=GOAL?'block':'none';
+
+  // month chips
+  const byM={};
+  hoursLog.forEach(e=>{const k=mkey(e.date);byM[k]=(byM[k]||0)+e.hours;});
+  document.getElementById('hoursMonths').innerHTML=Object.keys(byM).sort().map(k=>{
+    const c=MC[parseInt(k.split('-')[1])-1];
+    const lbl=new Date(k+'-15').toLocaleDateString('pt-PT',{month:'short'}).replace('.','').toUpperCase();
+    return `<span class="month-chip" style="background:${c.bg};color:${c.fg}">${lbl} ${byM[k]}h</span>`;
+  }).join('');
+
+  // log grouped by month
+  const log=document.getElementById('hoursLog');
+  if(!hoursLog.length){log.innerHTML='';return;}
+  const groups={};
+  hoursLog.forEach(e=>{const k=mkey(e.date);if(!groups[k])groups[k]=[];groups[k].push(e);});
+  log.innerHTML=Object.keys(groups).sort().reverse().map(k=>{
+    const c=MC[parseInt(k.split('-')[1])-1];
+    const mLabel=new Date(k+'-15').toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+    const items=groups[k].map(e=>{
+      const lbl=new Date(e.date+'T12:00:00').toLocaleDateString('pt-PT',{day:'2-digit',month:'short'});
+      const isEd=editingId===e.id;
+      return `<div class="log-item" style="${isEd?'background:#fdf8e1':''}">
+        <span class="log-dot" style="background:${c.fg}"></span>
+        <span class="log-date">${lbl}</span>
+        <span class="log-val" style="color:${c.fg}">+${e.hours}h</span>
+        <button class="log-edit" data-id="${e.id}" title="Editar">✏️</button>
+        <button class="log-del" data-id="${e.id}" title="Apagar">✕</button>
+      </div>`;
+    }).join('');
+    return `<div class="log-section-head" style="color:${c.fg}">${mLabel} — ${groups[k].reduce((s,e)=>s+e.hours,0)}h</div>${items}`;
+  }).join('');
+}
+
+init();
+</script>
+</body>
+</html>
